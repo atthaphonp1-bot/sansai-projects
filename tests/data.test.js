@@ -66,5 +66,6 @@ test('เวอร์ชันใน app.js ตรงกับแถวบนส
   const v = app.match(/APP_VERSION = \{ number: '([\d.]+)', date: '([^']+)' \}/);
   assert.ok(v, 'ไม่พบ APP_VERSION');
   const row = readme.split('## ประวัติเวอร์ชัน')[1].match(/^\| ([\d.]+) \| ([^|]+) \|/m);
+  assert.ok(row, 'ไม่พบแถวประวัติเวอร์ชันใน README');
   assert.deepEqual([row[1], row[2].trim()], [v[1], v[2]]);
 });

@@ -187,12 +187,12 @@
 
   function coverKey(p) { var c = imagesFor(p).cover[0]; return c ? c.id : 'none'; }
 
-  /** ลายน้ำชื่อครูที่ปรึกษา ทับทั้งหน้าแบบจาง ๆ ใส่ครั้งเดียว */
   function versionTag() {
     return '<p class="version-tag"><span class="vt-dot" aria-hidden="true"></span>เวอร์ชัน ' +
       esc(APP_VERSION.number) + ' · อัปเดต ' + esc(APP_VERSION.date) + '</p>';
   }
 
+  /** ลายน้ำชื่อครูที่ปรึกษา ทับทั้งหน้าแบบจาง ๆ ใส่ครั้งเดียว */
   function addWatermark() {
     var a = state.data.advisor;
     if (!a || !a.name || document.querySelector('.watermark')) return;
