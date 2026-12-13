@@ -170,7 +170,7 @@
     if (n > 6) return;
     img.dataset.retry = String(n);
     var fid = img.dataset.fid, w = img.dataset.w || 800;
-    var next = n % 2 ? 'https://lh3.googleusercontent.com/d/' + fid + '=w' + w : U.driveImageUrl(fid, w) + '&r=' + n;
+    var next = n % 2 ? 'https://lh3.googleusercontent.com/d/' + fid + '=w' + w + '?r=' + n : U.driveImageUrl(fid, w) + '&r=' + n;
     if (n === 1) { img.src = next; return; }
     setTimeout(function () { if (img.isConnected && img.dataset.fid === fid && !img.closest('[hidden]')) img.src = next; }, 1500 * n);
   }, true);
@@ -489,6 +489,7 @@
 
   function deleteFlow(p, kind, fileId, question) {
     if (!fileId) return;
+    if (state.busy) { toast('รอให้รายการก่อนหน้าเสร็จก่อนนะ', 'error'); return; }
     if (!window.confirm(question || 'ลบรูปนี้ใช่ไหม? (รูปจะไปอยู่ในถังขยะของ Google Drive)')) return;
     withBusy(function () {
       toast('กำลังลบรูป', 'busy', true);
