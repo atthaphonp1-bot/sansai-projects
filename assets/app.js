@@ -189,8 +189,8 @@
   function signature() {
     var a = state.data.advisor;
     if (!a || !a.name) return '';
-    return '<footer class="signature" aria-label="' + esc(a.label + ' ' + a.name) + '">' +
-      '<span class="sig-label">' + esc(a.label) + '</span>' +
+    return '<footer class="signature">' +
+      (a.label ? '<span class="sig-label">' + esc(a.label) + '</span>' : '') +
       '<span class="sig-name">' + esc(a.name) + '</span>' +
       '<span class="sig-line" aria-hidden="true"></span>' +
       '<span class="sig-school">โรงเรียนสันทรายวิทยาคม</span>' +
