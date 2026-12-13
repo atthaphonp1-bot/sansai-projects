@@ -183,6 +183,8 @@
       '</div>';
   }
 
+  function coverKey(p) { var c = imagesFor(p).cover[0]; return c ? c.id : 'none'; }
+
   function vtName(p) { return 'cover-' + p.id; }
 
   /* ---------------- หน้าแรก ---------------- */
@@ -245,7 +247,7 @@
     grid.innerHTML = shown.map(function (p, i) {
       var avatars = p.members.slice(0, 4).map(function (m) { return avatarHtml(m.name, p.color); }).join('');
       return '<a class="card project-card" href="#/p/' + p.id + '" style="--i:' + i + ';--c:' + esc(p.color) + '">' +
-        '<div class="cover" style="view-transition-name:' + vtName(p) + '">' + coverInner(p, 800) + '</div>' +
+        '<div class="cover" data-cover="' + esc(p.id) + '" data-key="' + esc(coverKey(p)) + '" style="view-transition-name:' + vtName(p) + '">' + coverInner(p, 800) + '</div>' +
         '<div class="body">' +
           '<h2 class="text-3d-soft">' + esc(p.short) + '</h2>' +
           '<div class="tags">' + (p.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
@@ -270,7 +272,7 @@
       '</div>' +
       '<article style="--c:' + esc(p.color) + '">' +
         '<section class="card detail-hero">' +
-          '<div class="cover" id="coverBox" style="view-transition-name:' + vtName(p) + '">' +
+          '<div class="cover' + (hasCover ? '' : ' no-cover') + '" id="coverBox" style="view-transition-name:' + vtName(p) + '">' +
             '<div id="coverImg" style="height:100%">' + coverInner(p, 1600) + '</div>' +
             '<div class="cover-actions"><button class="btn glass small" data-action="upload" data-kind="cover"' + (API ? '' : ' disabled') + '>' +
               ICON.camera + '<span id="coverLabel">' + (hasCover ? 'เปลี่ยนรูปหน้าปก' : 'อัปโหลดรูปหน้าปก') + '</span></button></div>' +
@@ -346,11 +348,23 @@
   /** อัปเดตเฉพาะส่วนที่เป็นรูป หลังโหลดรายการรูปหรืออัปโหลดเสร็จ */
   function refreshImages() {
     var route = U.parseRoute(location.hash);
-    if (route.view === 'home') { renderGrid(); return; }
+    if (route.view === 'home') {
+      // อัปเดตเฉพาะหน้าปกที่เปลี่ยน ไม่สร้างการ์ดใหม่ทั้งหมด (focus ไม่หาย animation ไม่เล่นซ้ำ)
+      var covers = document.querySelectorAll('#grid .cover[data-cover]');
+      if (!covers.length) { renderGrid(); return; }
+      Array.prototype.forEach.call(covers, function (el) {
+        var q = findProject(el.getAttribute('data-cover'));
+        var key = coverKey(q);
+        if (q && el.getAttribute('data-key') !== key) { el.innerHTML = coverInner(q, 800); el.setAttribute('data-key', key); }
+      });
+      return;
+    }
     var p = findProject(route.id);
     if (!p) return;
     var coverImg = document.getElementById('coverImg');
     if (coverImg) coverImg.innerHTML = coverInner(p, 1600);
+    var box = document.getElementById('coverBox');
+    if (box) box.classList.toggle('no-cover', !imagesFor(p).cover.length);
     var label = document.getElementById('coverLabel');
     if (label) label.textContent = imagesFor(p).cover.length ? 'เปลี่ยนรูปหน้าปก' : 'อัปโหลดรูปหน้าปก';
     renderGallery(p, 'materials');
@@ -536,5 +550,5 @@
   });
 
   // ให้เทสต์ในเบราว์เซอร์เรียกได้
-  window.__app = { compressImage: compressImage, state: state };
+  window.__app = { compressImage: compressImage, state: state, refreshImages: refreshImages };
 })();

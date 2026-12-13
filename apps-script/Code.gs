@@ -182,13 +182,22 @@ function saveImage_(folder, req, name) {
 }
 
 /** รายชื่อโครงงานจริงจากหน้าเว็บ (cache 10 นาที) — เพิ่มโครงงานใน projects.json แล้วใช้ได้เลย */
+/** error ที่ข้อความแสดงให้ผู้ใช้ได้ตรง ๆ (ไม่ขึ้นต้นด้วย 'เซิร์ฟเวอร์ขัดข้อง') */
+function UserError_(message) { this.message = message; this.userFacing = true; }
+
 function allowedProjects_(cache) {
   var hit = cache.get('projects');
   if (hit) return JSON.parse(hit);
-  var res = UrlFetchApp.fetch(PROJECTS_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('โหลดรายชื่อโครงงานไม่ได้');
-  var map = {};
-  JSON.parse(res.getContentText()).projects.forEach(function (p) { map[p.id] = p.cls; });
+  var map = {}, count = 0;
+  try {
+    var res = UrlFetchApp.fetch(PROJECTS_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+    JSON.parse(res.getContentText()).projects.forEach(function (p) { map[p.id] = p.cls; count++; });
+  } catch (e) {
+    count = 0;
+  }
+  // ไม่ cache ความล้มเหลวหรือรายการว่าง ไม่งั้นระบบจะปิดรับรูปไปนาน 10 นาที
+  if (!count) throw new UserError_('โหลดรายชื่อโครงงานไม่ได้ ลองใหม่อีกครั้งภายหลัง');
   cache.put('projects', JSON.stringify(map), 600);
   return map;
 }
@@ -254,7 +263,7 @@ function doGet(e) {
   try {
     return json_(handle_({ action: p.action || 'list', cls: p.cls }));
   } catch (err) {
-    return json_({ ok: false, error: 'เซิร์ฟเวอร์ขัดข้อง: ' + err.message });
+    return json_({ ok: false, error: err && err.userFacing ? err.message : 'เซิร์ฟเวอร์ขัดข้อง: ' + err.message });
   }
 }
 
@@ -268,7 +277,7 @@ function doPost(e) {
   try {
     return json_(handle_(req));
   } catch (err) {
-    return json_({ ok: false, error: 'เซิร์ฟเวอร์ขัดข้อง: ' + err.message });
+    return json_({ ok: false, error: err && err.userFacing ? err.message : 'เซิร์ฟเวอร์ขัดข้อง: ' + err.message });
   }
 }
 

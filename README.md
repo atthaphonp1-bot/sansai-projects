@@ -28,12 +28,18 @@
 
 เพิ่มรายการใน `data/projects.json` โดยใส่ `"cls": "1-3"` และ `id` ที่ไม่ซ้ำ (ตัวพิมพ์เล็ก ตัวเลข ขีด เช่น `m13-plant`)
 แล้วรัน `npm test` ให้ผ่านก่อน push — โฟลเดอร์ `ม.1/3` ใน Drive จะถูกสร้างเองตอนมีรูปแรก
+ตัวรับรูปอ่านรายชื่อโครงงานจาก `data/projects.json` บน GitHub Pages และจำไว้ 10 นาที
+หลัง push จึงอาจต้องรอ Pages build (~1 นาที) + สูงสุด 10 นาที ก่อนโครงงานใหม่อัปโหลดรูปได้
 
 ## แก้ตัวรับรูป
 
-```bash
-clasp push --force
-clasp create-deployment --deploymentId <id เดิม> --description "..."
-```
+1. `clasp push --force` (ส่งโค้ดขึ้นอย่างเดียว)
+2. เปิด https://script.google.com/d/1WK_sd9BBy0WNdzb-ABvCvsCyLlmGo99Y7Qu3YPXXDRrLFvSd6hVrqK4d/edit
+   → **การทำให้ใช้งานได้ → จัดการการทำให้ใช้งานได้ → ✏️ → เวอร์ชัน: เวอร์ชันใหม่ → การทำให้ใช้งานได้**
 
-ใช้ deployment id เดิม URL ใน `config.js` จะไม่เปลี่ยน
+**ห้าม deploy ด้วย `clasp create-deployment`** — deployment ที่สร้างจาก clasp ตอบ 403 กับคนที่ไม่ได้ล็อกอิน
+(นักเรียนทั้งหมด) แม้ตั้งค่าเป็น "ทุกคน" ก็ตาม ต้อง deploy จาก editor เท่านั้น
+แก้ deployment เดิม URL ใน `config.js` จะไม่เปลี่ยน
+
+ถ้าเพิ่ม scope ใหม่ใน `appsscript.json` เจ้าของ (atthaphonp1@gmail.com) ต้องกด "เรียกใช้" ฟังก์ชัน `setup`
+ใน editor แล้วกดอนุญาตสิทธิ์ใหม่ก่อน deploy

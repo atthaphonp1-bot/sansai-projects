@@ -65,7 +65,7 @@ function loadScript() {
       createTextOutput: s => ({ body: s, setMimeType() { return this; } })
     },
     Logger: { log() {} },
-    UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(projectsFixture) }) }
+    UrlFetchApp: { fetch: () => { if (ctx.__fetch) return ctx.__fetch(); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(projectsFixture) }; } }
   };
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'Code.gs' });
@@ -208,6 +208,27 @@ test('แชร์ไม่ได้และไม่สาธารณะ: เ
   const r = post(s, { ...base, action: 'upload', dataUrl: tinyJpeg });
   assert.equal(r.ok, true);
   assert.match(r.file.warning, /แชร์/);
+});
+
+test('โหลดรายชื่อโครงงานไม่ได้: ปฏิเสธด้วยข้อความไทย ไม่ cache แล้วกลับมาใช้ได้ทันที', () => {
+  const bad = [
+    () => ({ getResponseCode: () => 503, getContentText: () => 'down' }),
+    () => { throw new Error('dns'); },
+    () => ({ getResponseCode: () => 200, getContentText: () => '<html>' }),
+    () => ({ getResponseCode: () => 200, getContentText: () => '{}' }),
+    () => ({ getResponseCode: () => 200, getContentText: () => '{"projects":[]}' })
+  ];
+  for (const f of bad) {
+    const s = loadScript();
+    s.ctx.__fetch = f;
+    const r = post(s, { ...base, action: 'upload', dataUrl: tinyJpeg });
+    assert.equal(r.ok, false);
+    assert.equal(r.error, 'โหลดรายชื่อโครงงานไม่ได้ ลองใหม่อีกครั้งภายหลัง');
+    assert.equal(s.cache.has('projects'), false);
+    assert.equal(s.c12.folders.length, 0);
+    s.ctx.__fetch = null;
+    assert.equal(post(s, { ...base, action: 'upload', dataUrl: tinyJpeg }).ok, true);
+  }
 });
 
 test('replace/ลบรูปที่ถูกลบไปแล้วไม่ได้ จึงเลี่ยงโควตา 10 รูปไม่ได้', () => {

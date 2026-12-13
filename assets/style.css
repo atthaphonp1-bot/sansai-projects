@@ -305,6 +305,9 @@ tr:last-child td { border-bottom: 0; }
   overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   background:
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .55) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(135deg, var(--c, #4f6bff), #1c2333);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .55) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
     linear-gradient(135deg, color-mix(in srgb, var(--c, #4f6bff) 88%, #0b1030) 0%, color-mix(in srgb, var(--c, #4f6bff) 55%, #ffffff) 100%);
   color: #fff; text-shadow: none;
 }
@@ -341,5 +344,6 @@ tr:last-child td { border-bottom: 0; }
 .ph-upload:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .ph-upload svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .project-card .ph-icon { width: 28%; }
-/* มีปุ่มกลางหน้าปกแล้ว ไม่ต้องโชว์ปุ่มมุมซ้ำ */
+/* มีปุ่มกลางหน้าปกแล้ว ไม่ต้องโชว์ปุ่มมุมซ้ำ (JS ใส่ .no-cover ให้ด้วยสำหรับเบราว์เซอร์ที่ไม่มี :has) */
+.cover.no-cover .cover-actions { display: none; }
 .cover:has(.placeholder) .cover-actions { display: none; }
