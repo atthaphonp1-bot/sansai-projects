@@ -20,6 +20,8 @@ var KINDS = {
   steps: { folder: 'รูปวิธีการดำเนินงาน', max: 10 }
 };
 var CACHE_SECONDS = 300;
+var ALLOWED_CLASSES = ['1-2', '1-3'];
+var MAX_PROJECTS_PER_CLASS = 30; // กันคนยิงสร้างโฟลเดอร์ขยะไม่จำกัด
 
 /* ---------------- ฟังก์ชันล้วน (ทดสอบได้ใน node) ---------------- */
 
@@ -43,7 +45,7 @@ function parseDataUrl(dataUrl) {
 /** ตรวจคำขอ คืน error เป็นข้อความภาษาไทย หรือ null ถ้าผ่าน */
 function validateRequest(req) {
   if (!req || typeof req !== 'object') return 'คำขอไม่ถูกต้อง';
-  if (!/^1-[0-9]{1,2}$/.test(String(req.cls))) return 'ห้องเรียนไม่ถูกต้อง';
+  if (ALLOWED_CLASSES.indexOf(String(req.cls)) === -1) return 'ห้องเรียนไม่ถูกต้อง';
   if (req.action === 'list') return null;
   if (['upload', 'replace', 'delete'].indexOf(req.action) === -1) return 'ไม่รู้จักคำสั่งนี้';
   if (!/^[a-z0-9-]{1,40}$/.test(String(req.projectId))) return 'รหัสโครงงานไม่ถูกต้อง';
@@ -106,6 +108,9 @@ function getKindFolder_(req, create) {
   var project = findChildByPrefix_(classFolder, req.projectId + ' - ');
   if (!project) {
     if (!create) return null;
+    var count = 0, all = classFolder.getFolders();
+    while (all.hasNext()) { all.next(); count++; }
+    if (count >= MAX_PROJECTS_PER_CLASS) throw new Error('มีโฟลเดอร์โครงงานเต็มแล้ว');
     project = classFolder.createFolder(projectFolderName(req.projectId, req.title));
   }
   var name = KINDS[req.kind].folder;
@@ -188,14 +193,16 @@ function handle_(req) {
     var saved;
 
     if (req.action === 'upload') {
-      if (req.kind === 'cover') {
-        existing.forEach(function (f) { DriveApp.getFileById(f.id).setTrashed(true); });
-      } else if (existing.length >= KINDS[req.kind].max) {
+      if (req.kind !== 'cover' && existing.length >= KINDS[req.kind].max) {
         return { ok: false, error: 'มีรูปครบ ' + KINDS[req.kind].max + ' รูปแล้ว ลบรูปเดิมก่อน' };
       }
       saved = saveImage_(folder, req);
+      // หน้าปกมีรูปเดียว: บันทึกรูปใหม่ให้สำเร็จก่อน แล้วค่อยทิ้งรูปเก่า
+      if (req.kind === 'cover') existing.forEach(function (f) { DriveApp.getFileById(f.id).setTrashed(true); });
     } else {
-      var old = DriveApp.getFileById(req.fileId);
+      var old;
+      try { old = DriveApp.getFileById(req.fileId); } catch (e) { return { ok: false, error: 'ไม่พบรูปนี้ อาจถูกลบไปแล้ว' }; }
+      if (old.isTrashed()) return { ok: false, error: 'รูปนี้ถูกลบไปแล้ว' };
       if (!fileInFolder_(old, folder)) return { ok: false, error: 'รูปนี้ไม่ได้อยู่ในโครงงานนี้' };
       if (req.action === 'replace') {
         var parsed = parseDataUrl(req.dataUrl);

@@ -28,7 +28,8 @@ function loadScript() {
           getId() { return this.id; }, getName() { return this.name; }, getMimeType() { return this.mime; },
           getParents() { return iter([parent]); },
           setSharing(a, p) { this.shared = a + ':' + p; },
-          setTrashed(t) { this.trashed = t; }
+          setTrashed(t) { this.trashed = t; },
+          isTrashed() { return this.trashed; }
         };
         files.set(file.id, file);
         this.files.push(file);
@@ -183,6 +184,41 @@ test('list ใช้ cache และล้าง cache หลังเขีย�
   assert.equal(after.cached, undefined);
   assert.equal(after.images['m12-bag'].materials.length, 1);
   assert.deepEqual(after.images['m12-bag'].steps, []);
+});
+
+test('replace/ลบรูปที่ถูกลบไปแล้วไม่ได้ จึงเลี่ยงโควตา 10 รูปไม่ได้', () => {
+  const s = loadScript();
+  const f = post(s, { ...base, action: 'upload', dataUrl: tinyJpeg }).file;
+  assert.equal(post(s, { ...base, action: 'delete', fileId: f.id }).ok, true);
+  for (let i = 0; i < 12; i++) {
+    const r = post(s, { ...base, action: 'replace', fileId: f.id, dataUrl: tinyJpeg });
+    assert.equal(r.ok, false);
+  }
+  assert.equal(post(s, { ...base, action: 'delete', fileId: f.id }).ok, false);
+  assert.equal(get(s, { action: 'list', cls: '1-2' }).images['m12-bag'].materials.length, 0);
+  assert.equal(post(s, { ...base, action: 'replace', fileId: 'doesnotexist00', dataUrl: tinyJpeg }).ok, false);
+});
+
+test('รูปหน้าปกเลี่ยง 1 รูปด้วย replace รูปเก่าไม่ได้', () => {
+  const s = loadScript();
+  const a = post(s, { ...base, kind: 'cover', action: 'upload', dataUrl: tinyJpeg }).file;
+  post(s, { ...base, kind: 'cover', action: 'upload', dataUrl: tinyJpeg });
+  assert.equal(post(s, { ...base, kind: 'cover', action: 'replace', fileId: a.id, dataUrl: tinyJpeg }).ok, false);
+  assert.equal(get(s, { action: 'list', cls: '1-2' }).images['m12-bag'].cover.length, 1);
+});
+
+test('ห้องอื่นนอกจาก 1/2 และ 1/3 ใช้ไม่ได้', () => {
+  const s = loadScript();
+  assert.equal(post(s, { ...base, cls: '1-99', action: 'upload', dataUrl: tinyJpeg }).ok, false);
+  assert.equal(s.root.folders.length, 1);
+});
+
+test('จำกัดจำนวนโฟลเดอร์โครงงานต่อห้อง', () => {
+  const s = loadScript();
+  for (let i = 0; i < 30; i++) assert.equal(post(s, { ...base, projectId: 'p' + i, action: 'upload', dataUrl: tinyJpeg }).ok, true);
+  const r = post(s, { ...base, projectId: 'spam', action: 'upload', dataUrl: tinyJpeg });
+  assert.equal(r.ok, false);
+  assert.equal(s.c12.folders.length, 30);
 });
 
 test('ห้อง ม.1/3 สร้างโฟลเดอร์ใต้โฟลเดอร์หลักเมื่ออัปโหลดครั้งแรก', () => {

@@ -9,7 +9,7 @@
   var lightbox = document.getElementById('lightbox');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var state = { data: null, images: {}, loading: {}, query: '', cls: '1-2', busy: false };
+  var state = { data: null, images: {}, loading: {}, query: '', cls: '1-2', busy: false, writeSeq: 0 };
 
   var ICON = {
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -51,11 +51,13 @@
   function loadImages(cls) {
     if (!API || state.loading[cls]) return Promise.resolve();
     state.loading[cls] = true;
+    var seq = state.writeSeq;
     return fetch(API + '?action=list&cls=' + encodeURIComponent(cls))
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res.ok) throw new Error(res.error || 'โหลดรูปไม่สำเร็จ');
-        state.images[cls] = res.images || {};
+        // ถ้าระหว่างรอมีการอัปโหลด/ลบเกิดขึ้น ข้อมูลในหน้าจอใหม่กว่า อย่าเขียนทับ
+        if (seq === state.writeSeq && !state.busy) state.images[cls] = res.images || {};
       })
       .catch(function (err) { toast('โหลดรูปไม่สำเร็จ: ' + netError(err).message, 'error'); })
       .then(function () { state.loading[cls] = false; refreshImages(); });
@@ -66,6 +68,7 @@
   }
 
   function api(req) {
+    state.writeSeq++;
     return fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -352,11 +355,18 @@
 
   function baseReq(p, kind) { return { cls: p.cls, projectId: p.id, title: p.title, kind: kind }; }
 
-  function withBusy(fn) {
+  function withBusy(fn, cls) {
     if (state.busy) { toast('รอให้รายการก่อนหน้าเสร็จก่อนนะ', 'error'); return; }
     state.busy = true;
-    Promise.resolve().then(fn).catch(function (err) { toast(err.message, 'error'); })
-      .then(function () { state.busy = false; refreshImages(); });
+    var failed = false;
+    Promise.resolve().then(fn).then(function (r) { failed = r === 'resync'; },
+      function (err) { failed = true; toast(err.message, 'error'); })
+      .then(function () {
+        state.busy = false;
+        refreshImages();
+        // มีอะไรผิดพลาด = หน้าจออาจไม่ตรงกับ Drive แล้ว ดึงรายการรูปใหม่
+        if (failed && cls) loadImages(cls);
+      });
   }
 
   function uploadFlow(p, kind) {
@@ -370,8 +380,10 @@
       withBusy(function () {
         var done = 0;
         var errors = [];
+        var stop = false;
         return files.reduce(function (chain, file, i) {
           return chain.then(function () {
+            if (stop) return;
             var label = files.length > 1 ? ' (' + (i + 1) + '/' + files.length + ')' : '';
             toast('กำลังย่อรูป' + label, 'busy', true);
             return compressImage(file).then(function (img) {
@@ -387,14 +399,20 @@
               done++;
               refreshImages();
               if (res.file && res.file.warning) errors.push(res.file.warning);
-            }).catch(function (err) { errors.push(file.name + ': ' + err.message); });
+            }).catch(function (err) {
+              errors.push(file.name + ': ' + err.message);
+              if (/ครบ|เต็ม|ถูกลบ|เชื่อมต่อ/.test(err.message)) stop = true; // ส่งรูปที่เหลือต่อไปก็ไม่ผ่าน
+            });
           });
         }, Promise.resolve()).then(function () {
           var extra = quota.rejected ? ' (เกินจำนวน ข้ามไป ' + quota.rejected + ' รูป)' : '';
-          if (errors.length) toast('อัปโหลดได้ ' + done + ' รูป · ' + errors[0] + extra, 'error');
-          else toast('อัปโหลดแล้ว ' + done + ' รูป' + extra);
+          if (errors.length) {
+            toast('อัปโหลดได้ ' + done + ' จาก ' + files.length + ' รูป · ' + errors[errors.length - 1] + extra, 'error');
+            return 'resync';
+          }
+          toast('อัปโหลดแล้ว ' + done + ' รูป' + extra);
         });
-      });
+      }, p.cls);
     });
   }
 
@@ -416,7 +434,7 @@
           if (i !== -1) list[i] = res.file; else list.push(res.file);
           toast('เปลี่ยนรูปแล้ว');
         });
-      });
+      }, p.cls);
     });
   }
 
@@ -432,7 +450,7 @@
         e[kind] = e[kind].filter(function (f) { return f.id !== fileId; });
         toast('ลบรูปแล้ว');
       });
-    });
+    }, p.cls);
   }
 
   function openLightbox(fileId) {
@@ -477,7 +495,9 @@
   function navigate() {
     if (!state.data) return;
     if (!reduceMotion && document.startViewTransition) {
-      document.startViewTransition(render);
+      var t = document.startViewTransition(render);
+      // ถูกยกเลิกได้ถ้าหมุนจอ/ย่อหน้าต่างระหว่าง animation — ไม่ใช่ error
+      [t.ready, t.finished, t.updateCallbackDone].forEach(function (pr) { if (pr) pr.catch(function () {}); });
     } else {
       render();
       app.classList.remove('view-enter');
