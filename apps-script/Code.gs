@@ -157,14 +157,24 @@ function fileInFolder_(file, folder) {
   return false;
 }
 
+function isPublic_(file) {
+  try {
+    var acc = file.getSharingAccess();
+    return acc === DriveApp.Access.ANYONE_WITH_LINK || acc === DriveApp.Access.ANYONE;
+  } catch (e) { return false; }
+}
+
 function saveImage_(folder, req, name) {
   var parsed = parseDataUrl(req.dataUrl);
   var blob = Utilities.newBlob(Utilities.base64Decode(parsed.base64), parsed.mimeType,
     name || makeFileName(req.kind, parsed.mimeType));
   var file = folder.createFile(blob);
   try {
+    // โฟลเดอร์ของครูแชร์ "ทุกคนที่มีลิงก์" อยู่แล้ว ไฟล์ได้สิทธิ์นั้นตามมา — ตั้งซ้ำจะโดนนโยบายโดเมนปฏิเสธ
+    if (isPublic_(file)) return { id: file.getId(), name: file.getName() };
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (e) {
+    if (isPublic_(file)) return { id: file.getId(), name: file.getName() };
     // ถ้าแชร์ไม่ได้ รูปยังอยู่ใน Drive แต่หน้าเว็บจะโหลดรูปไม่ได้
     return { id: file.getId(), name: file.getName(), warning: 'แชร์รูปแบบสาธารณะไม่ได้: ' + e.message };
   }

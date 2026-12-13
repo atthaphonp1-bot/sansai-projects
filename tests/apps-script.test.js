@@ -27,7 +27,8 @@ function loadScript() {
           id: nextId(), name: blob.name, mime: blob.mime, size: blob.bytes.length, trashed: false, shared: false,
           getId() { return this.id; }, getName() { return this.name; }, getMimeType() { return this.mime; },
           getParents() { return iter([parent]); },
-          setSharing(a, p) { this.shared = a + ':' + p; },
+          setSharing(a, p) { if (ctx.__denyShare) throw new Error('ไม่ได้รับอนุญาตให้เข้าถึง: DriveApp'); this.shared = a + ':' + p; },
+          getSharingAccess() { return ctx.__inheritPublic ? 'ANYONE_WITH_LINK' : (this.shared ? this.shared.split(':')[0] : 'PRIVATE'); },
           setTrashed(t) { this.trashed = t; },
           isTrashed() { return this.trashed; }
         };
@@ -47,7 +48,7 @@ function loadScript() {
 
   const ctx = {
     DriveApp: {
-      Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' }, Permission: { VIEW: 'VIEW' },
+      Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK', ANYONE: 'ANYONE' }, Permission: { VIEW: 'VIEW' },
       getFolderById(id) { const f = folders.get(id); if (!f) throw new Error('no folder'); return f; },
       getFileById(id) { const f = files.get(id); if (!f) throw new Error('ไม่พบไฟล์'); return f; }
     },
@@ -190,6 +191,23 @@ test('list ใช้ cache และล้าง cache หลังเขีย�
   assert.equal(after.cached, undefined);
   assert.equal(after.images['m12-bag'].materials.length, 1);
   assert.deepEqual(after.images['m12-bag'].steps, []);
+});
+
+test('โฟลเดอร์แชร์สาธารณะอยู่แล้ว: ไม่ตั้งแชร์ซ้ำ และไม่เตือน', () => {
+  const s = loadScript();
+  s.ctx.__inheritPublic = true;
+  s.ctx.__denyShare = true;
+  const r = post(s, { ...base, action: 'upload', dataUrl: tinyJpeg });
+  assert.equal(r.ok, true);
+  assert.equal(r.file.warning, undefined);
+});
+
+test('แชร์ไม่ได้และไม่สาธารณะ: เตือนผู้ใช้', () => {
+  const s = loadScript();
+  s.ctx.__denyShare = true;
+  const r = post(s, { ...base, action: 'upload', dataUrl: tinyJpeg });
+  assert.equal(r.ok, true);
+  assert.match(r.file.warning, /แชร์/);
 });
 
 test('replace/ลบรูปที่ถูกลบไปแล้วไม่ได้ จึงเลี่ยงโควตา 10 รูปไม่ได้', () => {
