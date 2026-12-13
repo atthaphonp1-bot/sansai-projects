@@ -225,6 +225,8 @@ tr:last-child td { border-bottom: 0; }
 .btn.ghost { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 8px 16px -12px rgba(28, 40, 84, .4); }
 .btn.glass { background: rgba(255, 255, 255, .88); color: var(--ink); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .35); }
 .btn.small { min-height: 38px; padding: 0 12px; font-size: 14px; border-radius: 11px; }
+.btn.glass.danger { color: #dc2626; }
+@media (max-width: 520px) { .btn.glass.danger span { display: none; } .btn.glass.danger { padding: 0 10px; } }
 
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .photo { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--soft); animation: pop .45s var(--ease) both; }

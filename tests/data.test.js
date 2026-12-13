@@ -69,3 +69,11 @@ test('เวอร์ชันใน app.js ตรงกับแถวบนส
   assert.ok(row, 'ไม่พบแถวประวัติเวอร์ชันใน README');
   assert.deepEqual([row[1], row[2].trim()], [v[1], v[2]]);
 });
+
+test('รูปจาก Drive ไม่ส่ง referrer (Drive ปฏิเสธรูปเมื่อมี referrer จากบางเว็บ)', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'assets', 'app.js'), 'utf8');
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  assert.match(app, /function imgTag[\s\S]{0,400}referrerpolicy="no-referrer"/);
+});

@@ -4,7 +4,7 @@
   var U = window.Utils;
   var API = ((window.APP_CONFIG || {}).apiUrl || '').trim();
   /** เวอร์ชันหน้าเว็บ — เปลี่ยนทุกครั้งที่ปล่อยของใหม่ (ประวัติอยู่ใน README) */
-  var APP_VERSION = { number: '1.4', date: '13 ธ.ค. 2569' };
+  var APP_VERSION = { number: '1.5', date: '13 ธ.ค. 2569' };
   var app = document.getElementById('app');
   var picker = document.getElementById('filePicker');
   var toastEl = document.getElementById('toast');
@@ -158,15 +158,21 @@
 
   function imgTag(fileId, width, alt, extra) {
     return '<img src="' + esc(U.driveImageUrl(fileId, width)) + '" data-fid="' + esc(fileId) + '" data-w="' + width +
-      '" alt="' + esc(alt) + '" loading="lazy" decoding="async"' + (extra || '') + '>';
+      '" alt="' + esc(alt) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + (extra || '') + '>';
   }
 
   // ถ้า thumbnail ของ Drive โหลดไม่ขึ้น ลองอีกโดเมนหนึ่งก่อนยอมแพ้
   document.addEventListener('error', function (e) {
     var img = e.target;
-    if (!img || img.tagName !== 'IMG' || !img.dataset.fid || img.dataset.retry) return;
-    img.dataset.retry = '1';
-    img.src = 'https://lh3.googleusercontent.com/d/' + img.dataset.fid + '=w' + (img.dataset.w || 800);
+    if (!img || img.tagName !== 'IMG' || !img.dataset.fid) return;
+    // รูปที่เพิ่งอัปโหลด Drive ยังทำภาพย่อไม่เสร็จในไม่กี่วินาทีแรก: สลับไปลิงก์สำรอง แล้วลองใหม่เป็นระยะ
+    var n = +(img.dataset.retry || 0) + 1;
+    if (n > 6) return;
+    img.dataset.retry = String(n);
+    var fid = img.dataset.fid, w = img.dataset.w || 800;
+    var next = n % 2 ? 'https://lh3.googleusercontent.com/d/' + fid + '=w' + w : U.driveImageUrl(fid, w) + '&r=' + n;
+    if (n === 1) { img.src = next; return; }
+    setTimeout(function () { if (img.isConnected && img.dataset.fid === fid && !img.closest('[hidden]')) img.src = next; }, 1500 * n);
   }, true);
 
   function avatarHtml(name, color) {
@@ -296,7 +302,9 @@
           '<div class="cover' + (hasCover ? '' : ' no-cover') + '" id="coverBox" style="view-transition-name:' + vtName(p) + '">' +
             '<div id="coverImg" style="height:100%">' + coverInner(p, 1600) + '</div>' +
             '<div class="cover-actions"><button class="btn glass small" data-action="upload" data-kind="cover"' + (API ? '' : ' disabled') + '>' +
-              ICON.camera + '<span id="coverLabel">' + (hasCover ? 'เปลี่ยนรูปหน้าปก' : 'อัปโหลดรูปหน้าปก') + '</span></button></div>' +
+              ICON.camera + '<span id="coverLabel">' + (hasCover ? 'เปลี่ยนรูปหน้าปก' : 'อัปโหลดรูปหน้าปก') + '</span></button>' +
+              '<button class="btn glass small danger" data-action="delete-cover" aria-label="ลบรูปหน้าปก"' + (API ? '' : ' disabled') + '>' +
+              ICON.trash + '<span>ลบรูปหน้าปก</span></button></div>' +
           '</div>' +
           '<div class="info">' +
             '<div class="tags">' + (p.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
@@ -479,8 +487,9 @@
     });
   }
 
-  function deleteFlow(p, kind, fileId) {
-    if (!window.confirm('ลบรูปนี้ใช่ไหม? (รูปจะไปอยู่ในถังขยะของ Google Drive)')) return;
+  function deleteFlow(p, kind, fileId, question) {
+    if (!fileId) return;
+    if (!window.confirm(question || 'ลบรูปนี้ใช่ไหม? (รูปจะไปอยู่ในถังขยะของ Google Drive)')) return;
     withBusy(function () {
       toast('กำลังลบรูป', 'busy', true);
       var req = baseReq(p, kind);
@@ -533,6 +542,12 @@
     if (action === 'upload') uploadFlow(p, btn.dataset.kind);
     else if (action === 'replace') replaceFlow(p, btn.dataset.kind, btn.dataset.id);
     else if (action === 'delete') deleteFlow(p, btn.dataset.kind, btn.dataset.id);
+    else if (action === 'delete-cover') {
+      // อ่าน id ตอนกด เพราะเปลี่ยนรูปหน้าปกแล้ว id จะเปลี่ยน
+      var cur = imagesFor(p).cover[0];
+      deleteFlow(p, 'cover', cur && cur.id,
+        'ลบรูปหน้าปกใช่ไหม? หน้าปกจะกลับเป็นแบบเริ่มต้น (รูปจะไปอยู่ในถังขยะของ Google Drive)');
+    }
   });
 
   /* ---------------- เส้นทาง + animation ---------------- */
