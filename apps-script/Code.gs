@@ -181,10 +181,10 @@ function saveImage_(folder, req, name) {
   return { id: file.getId(), name: file.getName() };
 }
 
-/** รายชื่อโครงงานจริงจากหน้าเว็บ (cache 10 นาที) — เพิ่มโครงงานใน projects.json แล้วใช้ได้เลย */
 /** error ที่ข้อความแสดงให้ผู้ใช้ได้ตรง ๆ (ไม่ขึ้นต้นด้วย 'เซิร์ฟเวอร์ขัดข้อง') */
 function UserError_(message) { this.message = message; this.userFacing = true; }
 
+/** รายชื่อโครงงานจริงจากหน้าเว็บ (cache 10 นาที) — เพิ่มโครงงานใน projects.json แล้วใช้ได้เลย */
 function allowedProjects_(cache) {
   var hit = cache.get('projects');
   if (hit) return JSON.parse(hit);
