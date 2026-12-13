@@ -174,7 +174,10 @@
   function coverInner(p, width) {
     var cover = imagesFor(p).cover[0];
     if (cover) return imgTag(cover.id, width, 'รูปหน้าปกโครงงาน ' + p.short);
-    return '<div class="placeholder"><div>' + esc(p.short) + '<small>ยังไม่มีรูปหน้าปก</small></div></div>';
+    return '<div class="placeholder art">' +
+      '<span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>' +
+      '<span class="ph-icon" aria-hidden="true">' + esc(p.emoji || '🔬') + '</span>' +
+      '<span class="ph-title">' + esc(p.short) + '</span></div>';
   }
 
   function vtName(p) { return 'cover-' + p.id; }
@@ -475,6 +478,7 @@
     var action = btn.dataset.action;
     if (action === 'view') { openLightbox(btn.dataset.id); return; }
     if (!p || !API) return;
+    if (state.loading[p.cls]) { toast('รอโหลดรูปเดิมให้เสร็จก่อนนะ', 'error'); return; }
     if (action === 'upload') uploadFlow(p, btn.dataset.kind);
     else if (action === 'replace') replaceFlow(p, btn.dataset.kind, btn.dataset.id);
     else if (action === 'delete') deleteFlow(p, btn.dataset.kind, btn.dataset.id);

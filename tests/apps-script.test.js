@@ -63,12 +63,18 @@ function loadScript() {
       MimeType: { JSON: 'json' },
       createTextOutput: s => ({ body: s, setMimeType() { return this; } })
     },
-    Logger: { log() {} }
+    Logger: { log() {} },
+    UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(projectsFixture) }) }
   };
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'Code.gs' });
   return { ctx, root, c12, files, cache };
 }
+
+const projectsFixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'projects.json'), 'utf8'));
+// โครงงานสมมติสำหรับเทสต์ ม.1/3 และเทสต์เพดานโฟลเดอร์
+projectsFixture.projects.push({ id: 'm13-a', cls: '1-3' });
+for (let i = 0; i < 31; i++) projectsFixture.projects.push({ id: 'p' + i, cls: '1-2' });
 
 const tinyJpeg = 'data:image/jpeg;base64,' + Buffer.alloc(300, 1).toString('base64');
 const base = { cls: '1-2', projectId: 'm12-bag', title: 'กระเป๋าจากฝาขวด', kind: 'materials' };
@@ -216,9 +222,17 @@ test('ห้องอื่นนอกจาก 1/2 และ 1/3 ใช้ไ�
 test('จำกัดจำนวนโฟลเดอร์โครงงานต่อห้อง', () => {
   const s = loadScript();
   for (let i = 0; i < 30; i++) assert.equal(post(s, { ...base, projectId: 'p' + i, action: 'upload', dataUrl: tinyJpeg }).ok, true);
-  const r = post(s, { ...base, projectId: 'spam', action: 'upload', dataUrl: tinyJpeg });
+  const r = post(s, { ...base, projectId: 'p30', action: 'upload', dataUrl: tinyJpeg });
   assert.equal(r.ok, false);
   assert.equal(s.c12.folders.length, 30);
+});
+
+test('projectId ที่ไม่อยู่ใน projects.json หรือผิดห้อง ถูกปฏิเสธ ไม่สร้างโฟลเดอร์', () => {
+  const s = loadScript();
+  assert.equal(post(s, { ...base, projectId: 'zzz-spam', action: 'upload', dataUrl: tinyJpeg }).ok, false);
+  assert.equal(post(s, { ...base, cls: '1-3', action: 'upload', dataUrl: tinyJpeg }).ok, false, 'm12-bag อยู่ห้อง 1/2');
+  assert.equal(s.c12.folders.length, 0);
+  assert.equal(s.root.folders.length, 1);
 });
 
 test('ห้อง ม.1/3 สร้างโฟลเดอร์ใต้โฟลเดอร์หลักเมื่ออัปโหลดครั้งแรก', () => {

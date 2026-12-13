@@ -21,6 +21,7 @@ var KINDS = {
 };
 var CACHE_SECONDS = 300;
 var ALLOWED_CLASSES = ['1-2', '1-3'];
+var PROJECTS_URL = 'https://atthaphonp1-bot.github.io/sansai-projects/data/projects.json';
 var MAX_PROJECTS_PER_CLASS = 30; // กันคนยิงสร้างโฟลเดอร์ขยะไม่จำกัด
 
 /* ---------------- ฟังก์ชันล้วน (ทดสอบได้ใน node) ---------------- */
@@ -170,10 +171,25 @@ function saveImage_(folder, req, name) {
   return { id: file.getId(), name: file.getName() };
 }
 
+/** รายชื่อโครงงานจริงจากหน้าเว็บ (cache 10 นาที) — เพิ่มโครงงานใน projects.json แล้วใช้ได้เลย */
+function allowedProjects_(cache) {
+  var hit = cache.get('projects');
+  if (hit) return JSON.parse(hit);
+  var res = UrlFetchApp.fetch(PROJECTS_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('โหลดรายชื่อโครงงานไม่ได้');
+  var map = {};
+  JSON.parse(res.getContentText()).projects.forEach(function (p) { map[p.id] = p.cls; });
+  cache.put('projects', JSON.stringify(map), 600);
+  return map;
+}
+
 function handle_(req) {
   var err = validateRequest(req);
   if (err) return { ok: false, error: err };
   var cache = CacheService.getScriptCache();
+  if (req.action !== 'list' && allowedProjects_(cache)[req.projectId] !== req.cls) {
+    return { ok: false, error: 'ไม่พบโครงงานนี้ในรายชื่อ' };
+  }
   var cacheKey = 'list:' + req.cls;
 
   if (req.action === 'list') {

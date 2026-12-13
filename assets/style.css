@@ -299,3 +299,31 @@ tr:last-child td { border-bottom: 0; }
 /* กันตาราง/รูปดันกริดจนล้นจอมือถือ */
 .sections > *, .detail-hero > *, .grid > * { min-width: 0; }
 .list li, .steps li, .var { overflow-wrap: anywhere; }
+
+/* ---------- หน้าปกชั่วคราว (ก่อนนักเรียนอัปโหลดรูปจริง) ---------- */
+.placeholder.art {
+  overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .55) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(135deg, color-mix(in srgb, var(--c, #4f6bff) 88%, #0b1030) 0%, color-mix(in srgb, var(--c, #4f6bff) 55%, #ffffff) 100%);
+  color: #fff; text-shadow: none;
+}
+.placeholder.art .blob { position: absolute; border-radius: 50%; filter: blur(28px); opacity: .7; animation: drift 14s ease-in-out infinite alternate; }
+.placeholder.art .b1 { width: 60%; aspect-ratio: 1; left: -15%; top: -20%; background: color-mix(in srgb, var(--c, #4f6bff) 40%, #ffffff); }
+.placeholder.art .b2 { width: 50%; aspect-ratio: 1; right: -12%; bottom: -25%; background: color-mix(in srgb, var(--c, #4f6bff) 60%, #ff9ad5); animation-delay: -5s; }
+.placeholder.art .b3 { width: 34%; aspect-ratio: 1; right: 18%; top: 6%; background: color-mix(in srgb, var(--c, #4f6bff) 30%, #7ff0ff); opacity: .5; animation-delay: -9s; }
+.ph-icon {
+  position: relative; display: grid; place-items: center; width: 34%; max-width: 150px; aspect-ratio: 1;
+  font-size: clamp(40px, 9vw, 72px); line-height: 1; border-radius: 28%;
+  background: rgba(255, 255, 255, .22); border: 1px solid rgba(255, 255, 255, .45);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 20px 40px -16px rgba(10, 16, 48, .55), inset 0 1px 0 rgba(255, 255, 255, .6);
+  transform: rotate(-6deg); transition: transform .6s var(--ease);
+}
+.project-card:hover .ph-icon { transform: rotate(0deg) scale(1.06); }
+.ph-title {
+  position: relative; font: 600 clamp(17px, 2.4vw, 24px)/1.3 var(--head); padding: 0 18px; text-align: center;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .12), 0 3px 12px rgba(10, 16, 48, .35);
+}
+.detail-hero .ph-icon { max-width: 170px; }
+@keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(8%, 6%) scale(1.12); } }
