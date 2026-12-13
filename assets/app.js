@@ -177,7 +177,10 @@
     return '<div class="placeholder art">' +
       '<span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>' +
       '<span class="ph-icon" aria-hidden="true">' + esc(p.emoji || '🔬') + '</span>' +
-      '<span class="ph-title">' + esc(p.short) + '</span></div>';
+      '<span class="ph-title">' + esc(p.short) + '</span>' +
+      (API ? '<span class="ph-upload" role="button" tabindex="0" data-action="upload" data-kind="cover" data-pid="' + esc(p.id) + '">' +
+        ICON.camera + 'อัปโหลดรูปหน้าปก</span>' : '') +
+      '</div>';
   }
 
   function vtName(p) { return 'cover-' + p.id; }
@@ -470,11 +473,24 @@
   lightbox.addEventListener('click', closeLightbox);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lightbox.hidden) closeLightbox(); });
 
+  app.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('ph-upload')) {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
+
   app.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-action]');
     if (!btn || btn.disabled) return;
     var route = U.parseRoute(location.hash);
     var p = route.view === 'project' ? findProject(route.id) : null;
+    if (btn.dataset.pid) {
+      // ปุ่มบนหน้าปกในการ์ดหน้าแรก อยู่ใน <a> — อย่าให้กดแล้วเปิดหน้าโครงงาน
+      e.preventDefault();
+      e.stopPropagation();
+      p = findProject(btn.dataset.pid);
+    }
     var action = btn.dataset.action;
     if (action === 'view') { openLightbox(btn.dataset.id); return; }
     if (!p || !API) return;
