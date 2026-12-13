@@ -3,6 +3,8 @@
 
   var U = window.Utils;
   var API = ((window.APP_CONFIG || {}).apiUrl || '').trim();
+  /** เวอร์ชันหน้าเว็บ — เปลี่ยนทุกครั้งที่ปล่อยของใหม่ (ประวัติอยู่ใน README) */
+  var APP_VERSION = { number: '1.4', date: '13 ธ.ค. 2569' };
   var app = document.getElementById('app');
   var picker = document.getElementById('filePicker');
   var toastEl = document.getElementById('toast');
@@ -186,6 +188,11 @@
   function coverKey(p) { var c = imagesFor(p).cover[0]; return c ? c.id : 'none'; }
 
   /** ลายน้ำชื่อครูที่ปรึกษา ทับทั้งหน้าแบบจาง ๆ ใส่ครั้งเดียว */
+  function versionTag() {
+    return '<p class="version-tag"><span class="vt-dot" aria-hidden="true"></span>เวอร์ชัน ' +
+      esc(APP_VERSION.number) + ' · อัปเดต ' + esc(APP_VERSION.date) + '</p>';
+  }
+
   function addWatermark() {
     var a = state.data.advisor;
     if (!a || !a.name || document.querySelector('.watermark')) return;
@@ -226,7 +233,7 @@
           '<input id="q" type="search" placeholder="ค้นหาโครงงาน หรือชื่อนักเรียน" value="' + esc(state.query) + '" aria-label="ค้นหาโครงงาน">' +
         '</label>' +
       '</div>' +
-      '<section id="grid" class="grid" aria-label="รายการโครงงาน"></section>';
+      '<section id="grid" class="grid" aria-label="รายการโครงงาน"></section>' + versionTag();
 
     document.getElementById('q').addEventListener('input', function (e) {
       state.query = e.target.value;
@@ -320,7 +327,7 @@
               return '<tr><td>ชุดทดลองที่ ' + n + '</td>' + p.table.slice(1).map(function () { return '<td>…</td>'; }).join('') + '</tr>';
             }).join('') + '</tbody></table></div><p class="hint">บันทึกข้อมูลที่วัดได้จริง ทดลองซ้ำแล้วหาค่าเฉลี่ย</p>', true) +
         '</div>' +
-      '</article>';
+      '</article>' + versionTag();
 
     renderGallery(p, 'materials');
     renderGallery(p, 'steps');

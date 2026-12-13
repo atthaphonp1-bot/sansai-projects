@@ -58,3 +58,13 @@ test('มีลายเซ็นครูที่ปรึกษา', () => {
   assert.equal(data.advisor.label, 'ครูที่ปรึกษา');
   assert.equal(data.advisor.name, 'ครูเก๋ วิจิตรา จิตสุภา');
 });
+
+test('เวอร์ชันใน app.js ตรงกับแถวบนสุดของประวัติใน README', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'assets', 'app.js'), 'utf8');
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const v = app.match(/APP_VERSION = \{ number: '([\d.]+)', date: '([^']+)' \}/);
+  assert.ok(v, 'ไม่พบ APP_VERSION');
+  const row = readme.split('## ประวัติเวอร์ชัน')[1].match(/^\| ([\d.]+) \| ([^|]+) \|/m);
+  assert.deepEqual([row[1], row[2].trim()], [v[1], v[2]]);
+});
