@@ -1,0 +1,8 @@
+{
+  "name": "sansai-projects",
+  "private": true,
+  "description": "เว็บแสดงโครงงานวิทยาศาสตร์ ม.1 โรงเรียนสันทรายวิทยาคม",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
