@@ -185,6 +185,18 @@
 
   function coverKey(p) { var c = imagesFor(p).cover[0]; return c ? c.id : 'none'; }
 
+  /** ลายเซ็นครูที่ปรึกษา ท้ายทุกหน้า */
+  function signature() {
+    var a = state.data.advisor;
+    if (!a || !a.name) return '';
+    return '<footer class="signature" aria-label="' + esc(a.label + ' ' + a.name) + '">' +
+      '<span class="sig-label">' + esc(a.label) + '</span>' +
+      '<span class="sig-name">' + esc(a.name) + '</span>' +
+      '<span class="sig-line" aria-hidden="true"></span>' +
+      '<span class="sig-school">โรงเรียนสันทรายวิทยาคม</span>' +
+    '</footer>';
+  }
+
   function vtName(p) { return 'cover-' + p.id; }
 
   /* ---------------- หน้าแรก ---------------- */
@@ -212,7 +224,7 @@
           '<input id="q" type="search" placeholder="ค้นหาโครงงาน หรือชื่อนักเรียน" value="' + esc(state.query) + '" aria-label="ค้นหาโครงงาน">' +
         '</label>' +
       '</div>' +
-      '<section id="grid" class="grid" aria-label="รายการโครงงาน"></section>';
+      '<section id="grid" class="grid" aria-label="รายการโครงงาน"></section>' + signature();
 
     document.getElementById('q').addEventListener('input', function (e) {
       state.query = e.target.value;
@@ -306,7 +318,7 @@
               return '<tr><td>ชุดทดลองที่ ' + n + '</td>' + p.table.slice(1).map(function () { return '<td>…</td>'; }).join('') + '</tr>';
             }).join('') + '</tbody></table></div><p class="hint">บันทึกข้อมูลที่วัดได้จริง ทดลองซ้ำแล้วหาค่าเฉลี่ย</p>', true) +
         '</div>' +
-      '</article>';
+      '</article>' + signature();
 
     renderGallery(p, 'materials');
     renderGallery(p, 'steps');

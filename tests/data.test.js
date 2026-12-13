@@ -53,3 +53,8 @@ test('ไม่เปิดเผยเลขประจำตัวนัก�
   assert.ok(!/\b20[0-9]{3}\b/.test(raw), 'พบตัวเลขที่ดูเหมือนเลขประจำตัว');
   assert.ok(!/"(id|studentId)"\s*:\s*"?\d{5}/.test(raw));
 });
+
+test('มีลายเซ็นครูที่ปรึกษา', () => {
+  assert.equal(data.advisor.label, 'ครูที่ปรึกษา');
+  assert.equal(data.advisor.name, 'ครูเก๋ วิจิตรา จิตสุภา');
+});

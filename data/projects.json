@@ -1,4 +1,5 @@
 {
+  "advisor": { "label": "ครูที่ปรึกษา", "name": "ครูเก๋ วิจิตรา จิตสุภา" },
   "classes": [
     { "id": "1-2", "name": "ม.1/2", "driveFolderName": "ม.1/2" },
     { "id": "1-3", "name": "ม.1/3", "driveFolderName": "ม.1/3" }
