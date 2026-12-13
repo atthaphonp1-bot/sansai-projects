@@ -185,16 +185,18 @@
 
   function coverKey(p) { var c = imagesFor(p).cover[0]; return c ? c.id : 'none'; }
 
-  /** ลายเซ็นครูที่ปรึกษา ท้ายทุกหน้า */
-  function signature() {
+  /** ลายน้ำชื่อครูที่ปรึกษา ทับทั้งหน้าแบบจาง ๆ ใส่ครั้งเดียว */
+  function addWatermark() {
     var a = state.data.advisor;
-    if (!a || !a.name) return '';
-    return '<footer class="signature">' +
-      (a.label ? '<span class="sig-label">' + esc(a.label) + '</span>' : '') +
-      '<span class="sig-name">' + esc(a.name) + '</span>' +
-      '<span class="sig-line" aria-hidden="true"></span>' +
-      '<span class="sig-school">โรงเรียนสันทรายวิทยาคม</span>' +
-    '</footer>';
+    if (!a || !a.name || document.querySelector('.watermark')) return;
+    var parts = String(a.name).split(' ');
+    var nick = parts.length > 1 ? parts.shift() : '';
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="watermark" aria-hidden="true"><div class="wm-inner">' +
+        (nick ? '<span class="wm-nick">' + esc(nick) + ' ✌︎</span>' : '') +
+        '<span class="wm-name">' + esc(parts.join(' ')) + '</span>' +
+        (a.label ? '<span class="wm-label">✦ ' + esc(a.label) + ' ✦</span>' : '') +
+      '</div></div>');
   }
 
   function vtName(p) { return 'cover-' + p.id; }
@@ -224,7 +226,7 @@
           '<input id="q" type="search" placeholder="ค้นหาโครงงาน หรือชื่อนักเรียน" value="' + esc(state.query) + '" aria-label="ค้นหาโครงงาน">' +
         '</label>' +
       '</div>' +
-      '<section id="grid" class="grid" aria-label="รายการโครงงาน"></section>' + signature();
+      '<section id="grid" class="grid" aria-label="รายการโครงงาน"></section>';
 
     document.getElementById('q').addEventListener('input', function (e) {
       state.query = e.target.value;
@@ -318,7 +320,7 @@
               return '<tr><td>ชุดทดลองที่ ' + n + '</td>' + p.table.slice(1).map(function () { return '<td>…</td>'; }).join('') + '</tr>';
             }).join('') + '</tbody></table></div><p class="hint">บันทึกข้อมูลที่วัดได้จริง ทดลองซ้ำแล้วหาค่าเฉลี่ย</p>', true) +
         '</div>' +
-      '</article>' + signature();
+      '</article>';
 
     renderGallery(p, 'materials');
     renderGallery(p, 'steps');
@@ -556,6 +558,7 @@
 
   loadData().then(function (data) {
     state.data = data;
+    addWatermark();
     render();
   }).catch(function (err) {
     app.innerHTML = '<div class="card empty"><div class="badge">⚠️</div><h2>โหลดหน้าเว็บไม่สำเร็จ</h2><p>' + esc(err.message) + '</p></div>';
