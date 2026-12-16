@@ -10,8 +10,8 @@ test('มีห้อง ม.1/2 และ ม.1/3', () => {
   assert.deepEqual(data.classes.map(c => c.id), ['1-2', '1-3']);
 });
 
-test('ม.1/2 มี 7 โครงงานตามไฟล์ใน Drive', () => {
-  assert.equal(data.projects.filter(p => p.cls === '1-2').length, 7);
+test('ม.1/2 มี 9 โครงงานตามไฟล์ใน Drive', () => {
+  assert.equal(data.projects.filter(p => p.cls === '1-2').length, 9);
 });
 
 test('ทุกโครงงานมีข้อมูลครบและรูปแบบตรงกับที่เซิร์ฟเวอร์รับ', () => {
