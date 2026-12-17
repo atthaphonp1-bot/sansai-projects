@@ -14,6 +14,10 @@ test('ม.1/2 มี 9 โครงงานตามไฟล์ใน Drive', 
   assert.equal(data.projects.filter(p => p.cls === '1-2').length, 9);
 });
 
+test('ม.1/3 มี 9 โครงงานตามไฟล์ใน Drive', () => {
+  assert.equal(data.projects.filter(p => p.cls === '1-3').length, 9);
+});
+
 test('ทุกโครงงานมีข้อมูลครบและรูปแบบตรงกับที่เซิร์ฟเวอร์รับ', () => {
   const ids = new Set();
   const classIds = new Set(data.classes.map(c => c.id));

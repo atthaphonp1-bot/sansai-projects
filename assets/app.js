@@ -4,7 +4,7 @@
   var U = window.Utils;
   var API = ((window.APP_CONFIG || {}).apiUrl || '').trim();
   /** เวอร์ชันหน้าเว็บ — เปลี่ยนทุกครั้งที่ปล่อยของใหม่ (ประวัติอยู่ใน README) */
-  var APP_VERSION = { number: '1.6.1', date: '16 ธ.ค. 2569' };
+  var APP_VERSION = { number: '1.7', date: '17 ธ.ค. 2569' };
   var app = document.getElementById('app');
   var picker = document.getElementById('filePicker');
   var toastEl = document.getElementById('toast');
